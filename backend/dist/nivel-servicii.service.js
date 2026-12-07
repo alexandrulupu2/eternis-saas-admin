@@ -8,14 +8,22 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NivelServicii = void 0;
 const common_1 = require("@nestjs/common");
+const cache_manager_1 = require("@nestjs/cache-manager");
 const prisma_service_1 = require("./prisma.service");
 let NivelServicii = class NivelServicii {
     prisma;
-    constructor(prisma) {
+    cacheManager;
+    CACHE_KEY_PLANS = 'eternis_plans_all';
+    CACHE_KEY_USERS = 'eternis_users_all';
+    constructor(prisma, cacheManager) {
         this.prisma = prisma;
+        this.cacheManager = cacheManager;
     }
     async login(email, parola) {
         if (!email || !parola) {
@@ -38,10 +46,16 @@ let NivelServicii = class NivelServicii {
         };
     }
     async getUsers() {
-        return await this.prisma.utilizatori.findMany({
+        const cachedUsers = await this.cacheManager.get(this.CACHE_KEY_USERS);
+        if (cachedUsers) {
+            return cachedUsers;
+        }
+        const users = await this.prisma.utilizatori.findMany({
             include: { abonamente: true },
             orderBy: { id_utilizator: 'asc' },
         });
+        await this.cacheManager.set(this.CACHE_KEY_USERS, users, 60000);
+        return users;
     }
     async getFormattedUsersForMvc() {
         const users = await this.getUsers();
@@ -56,7 +70,7 @@ let NivelServicii = class NivelServicii {
     }
     async createUser(data) {
         const defaultPlan = await this.prisma.abonamente.findFirst();
-        return await this.prisma.utilizatori.create({
+        const created = await this.prisma.utilizatori.create({
             data: {
                 email_utilizator: data.email_utilizator,
                 parola_hash: data.parola_hash,
@@ -69,6 +83,8 @@ let NivelServicii = class NivelServicii {
                         : 1,
             },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
+        return created;
     }
     async updateUser(id, data) {
         const dataToUpdate = {};
@@ -82,30 +98,42 @@ let NivelServicii = class NivelServicii {
             dataToUpdate.credite_disponibile = Number(data.credite_disponibile);
         if (data.id_abonament !== undefined)
             dataToUpdate.id_abonament = Number(data.id_abonament);
-        return await this.prisma.utilizatori.update({
+        const updated = await this.prisma.utilizatori.update({
             where: { id_utilizator: id },
             data: dataToUpdate,
             include: { abonamente: true },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
+        return updated;
     }
     async addCredits(id, amount) {
         const amountToAdd = Number(amount) > 0 ? Number(amount) : 10;
-        return await this.prisma.utilizatori.update({
+        const updated = await this.prisma.utilizatori.update({
             where: { id_utilizator: id },
             data: { credite_disponibile: { increment: amountToAdd } },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
+        return updated;
     }
     async deleteUserWithHistory(id) {
         await this.prisma.conversii_ai.deleteMany({ where: { id_utilizator: id } });
         await this.prisma.tranzactii_simulate.deleteMany({ where: { id_utilizator: id } });
-        return await this.prisma.utilizatori.delete({
+        const deleted = await this.prisma.utilizatori.delete({
             where: { id_utilizator: id },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
+        return deleted;
     }
     async getPlans() {
-        return await this.prisma.abonamente.findMany({
+        const cachedPlans = await this.cacheManager.get(this.CACHE_KEY_PLANS);
+        if (cachedPlans) {
+            return cachedPlans;
+        }
+        const plans = await this.prisma.abonamente.findMany({
             orderBy: { id_abonament: 'asc' },
         });
+        await this.cacheManager.set(this.CACHE_KEY_PLANS, plans, 60000);
+        return plans;
     }
     async updatePlan(id, data) {
         const dataToUpdate = {};
@@ -115,10 +143,12 @@ let NivelServicii = class NivelServicii {
             dataToUpdate.pret_simulat = Number(data.pret_simulat);
         if (data.credite_lunare !== undefined)
             dataToUpdate.credite_lunare = Number(data.credite_lunare);
-        return await this.prisma.abonamente.update({
+        const updated = await this.prisma.abonamente.update({
             where: { id_abonament: id },
             data: dataToUpdate,
         });
+        await this.cacheManager.del(this.CACHE_KEY_PLANS);
+        return updated;
     }
     async getAdminConversii() {
         return await this.prisma.conversii_ai.findMany({
@@ -180,6 +210,7 @@ let NivelServicii = class NivelServicii {
                 status_tranzactie: 'FINALIZATA',
             },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
         return {
             success: true,
             user: updated,
@@ -212,6 +243,7 @@ let NivelServicii = class NivelServicii {
                 credite_consumate: 1,
             },
         });
+        await this.cacheManager.del(this.CACHE_KEY_USERS);
         return {
             success: true,
             rezultat,
@@ -222,6 +254,7 @@ let NivelServicii = class NivelServicii {
 exports.NivelServicii = NivelServicii;
 exports.NivelServicii = NivelServicii = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __param(1, (0, common_1.Inject)(cache_manager_1.CACHE_MANAGER)),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService, Object])
 ], NivelServicii);
 //# sourceMappingURL=nivel-servicii.service.js.map

@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
+const cache_manager_1 = require("@nestjs/cache-manager");
 const app_controller_1 = require("./app.controller");
 const admin_mvc_controller_1 = require("./admin.mvc.controller");
 const prisma_service_1 = require("./prisma.service");
@@ -18,7 +19,13 @@ let AppModule = class AppModule {
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
-        imports: [],
+        imports: [
+            cache_manager_1.CacheModule.register({
+                isGlobal: true,
+                ttl: 60000,
+                max: 100,
+            }),
+        ],
         controllers: [app_controller_1.AppController, admin_mvc_controller_1.AdminMvcController],
         providers: [
             prisma_service_1.PrismaService,

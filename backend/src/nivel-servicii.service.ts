@@ -1,10 +1,18 @@
-﻿import { Injectable } from '@nestjs/common';
+﻿import { Injectable, Inject } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { PrismaService } from './prisma.service';
 import { INivelServicii } from './nivel-servicii.interface';
 
 @Injectable()
 export class NivelServicii implements INivelServicii {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly CACHE_KEY_PLANS = 'eternis_plans_all';
+  private readonly CACHE_KEY_USERS = 'eternis_users_all';
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+  ) {}
 
   // ==================== AUTENTIFICARE ====================
   async login(email: string, parola: string) {
@@ -32,12 +40,20 @@ export class NivelServicii implements INivelServicii {
     };
   }
 
-  // ==================== UTILIZATORI ====================
+  // ==================== UTILIZATORI (CU MEMORY CACHE) ====================
   async getUsers() {
-    return await this.prisma.utilizatori.findMany({
+    const cachedUsers = await this.cacheManager.get<any[]>(this.CACHE_KEY_USERS);
+    if (cachedUsers) {
+      return cachedUsers;
+    }
+
+    const users = await this.prisma.utilizatori.findMany({
       include: { abonamente: true },
       orderBy: { id_utilizator: 'asc' },
     });
+
+    await this.cacheManager.set(this.CACHE_KEY_USERS, users, 60000);
+    return users;
   }
 
   async getFormattedUsersForMvc() {
@@ -61,7 +77,7 @@ export class NivelServicii implements INivelServicii {
     id_abonament?: number;
   }) {
     const defaultPlan = await this.prisma.abonamente.findFirst();
-    return await this.prisma.utilizatori.create({
+    const created = await this.prisma.utilizatori.create({
       data: {
         email_utilizator: data.email_utilizator,
         parola_hash: data.parola_hash,
@@ -74,6 +90,9 @@ export class NivelServicii implements INivelServicii {
           : 1,
       },
     });
+
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+    return created;
   }
 
   async updateUser(
@@ -93,34 +112,51 @@ export class NivelServicii implements INivelServicii {
     if (data.credite_disponibile !== undefined) dataToUpdate.credite_disponibile = Number(data.credite_disponibile);
     if (data.id_abonament !== undefined) dataToUpdate.id_abonament = Number(data.id_abonament);
 
-    return await this.prisma.utilizatori.update({
+    const updated = await this.prisma.utilizatori.update({
       where: { id_utilizator: id },
       data: dataToUpdate,
       include: { abonamente: true },
     });
+
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+    return updated;
   }
 
   async addCredits(id: number, amount?: number | string) {
     const amountToAdd = Number(amount) > 0 ? Number(amount) : 10;
-    return await this.prisma.utilizatori.update({
+    const updated = await this.prisma.utilizatori.update({
       where: { id_utilizator: id },
       data: { credite_disponibile: { increment: amountToAdd } },
     });
+
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+    return updated;
   }
 
   async deleteUserWithHistory(id: number) {
     await this.prisma.conversii_ai.deleteMany({ where: { id_utilizator: id } });
     await this.prisma.tranzactii_simulate.deleteMany({ where: { id_utilizator: id } });
-    return await this.prisma.utilizatori.delete({
+    const deleted = await this.prisma.utilizatori.delete({
       where: { id_utilizator: id },
     });
+
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+    return deleted;
   }
 
-  // ==================== PLANURI ABONAMENT ====================
+  // ==================== PLANURI ABONAMENT (CU MEMORY CACHE) ====================
   async getPlans() {
-    return await this.prisma.abonamente.findMany({
+    const cachedPlans = await this.cacheManager.get<any[]>(this.CACHE_KEY_PLANS);
+    if (cachedPlans) {
+      return cachedPlans;
+    }
+
+    const plans = await this.prisma.abonamente.findMany({
       orderBy: { id_abonament: 'asc' },
     });
+
+    await this.cacheManager.set(this.CACHE_KEY_PLANS, plans, 60000);
+    return plans;
   }
 
   async updatePlan(
@@ -132,10 +168,13 @@ export class NivelServicii implements INivelServicii {
     if (data.pret_simulat !== undefined) dataToUpdate.pret_simulat = Number(data.pret_simulat);
     if (data.credite_lunare !== undefined) dataToUpdate.credite_lunare = Number(data.credite_lunare);
 
-    return await this.prisma.abonamente.update({
+    const updated = await this.prisma.abonamente.update({
       where: { id_abonament: id },
       data: dataToUpdate,
     });
+
+    await this.cacheManager.del(this.CACHE_KEY_PLANS);
+    return updated;
   }
 
   // ==================== ISTORIC AI & TRANZACTII ====================
@@ -207,6 +246,8 @@ export class NivelServicii implements INivelServicii {
       },
     });
 
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+
     return {
       success: true,
       user: updated,
@@ -247,6 +288,8 @@ export class NivelServicii implements INivelServicii {
       },
     });
 
+    await this.cacheManager.del(this.CACHE_KEY_USERS);
+
     return {
       success: true,
       rezultat,
@@ -254,5 +297,3 @@ export class NivelServicii implements INivelServicii {
     };
   }
 }
-
-
