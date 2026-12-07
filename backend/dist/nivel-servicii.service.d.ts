@@ -4,6 +4,7 @@ import { INivelServicii } from './nivel-servicii.interface';
 export declare class NivelServicii implements INivelServicii {
     private readonly prisma;
     private readonly cacheManager;
+    private readonly logger;
     private readonly CACHE_KEY_PLANS;
     private readonly CACHE_KEY_USERS;
     constructor(prisma: PrismaService, cacheManager: Cache);

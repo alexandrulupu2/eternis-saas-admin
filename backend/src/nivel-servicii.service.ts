@@ -1,4 +1,4 @@
-﻿import { Injectable, Inject } from '@nestjs/common';
+﻿import { Injectable, Inject, Logger } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { PrismaService } from './prisma.service';
@@ -6,6 +6,7 @@ import { INivelServicii } from './nivel-servicii.interface';
 
 @Injectable()
 export class NivelServicii implements INivelServicii {
+  private readonly logger = new Logger(NivelServicii.name);
   private readonly CACHE_KEY_PLANS = 'eternis_plans_all';
   private readonly CACHE_KEY_USERS = 'eternis_users_all';
 
@@ -16,7 +17,10 @@ export class NivelServicii implements INivelServicii {
 
   // ==================== AUTENTIFICARE ====================
   async login(email: string, parola: string) {
+    this.logger.log(`Tentativa de autentificare pentru: ${email}`);
+
     if (!email || !parola) {
+      this.logger.warn('Autentificare esuata: campuri incomplete.');
       return { success: false, message: 'Vă rugăm să completați toate câmpurile!' };
     }
 
@@ -26,13 +30,16 @@ export class NivelServicii implements INivelServicii {
     });
 
     if (!user) {
+      this.logger.warn(`Autentificare esuata: email inexistent (${email}).`);
       return { success: false, message: 'Nu există niciun cont cu acest email!' };
     }
 
     if (user.parola_hash !== parola) {
+      this.logger.warn(`Autentificare esuata: parola gresita pentru ${email}.`);
       return { success: false, message: 'Parola introdusă este incorectă!' };
     }
 
+    this.logger.log(`Autentificare reusita: ${email} (rol: ${user.rol_utilizator})`);
     return {
       success: true,
       role: user.rol_utilizator,
@@ -44,9 +51,11 @@ export class NivelServicii implements INivelServicii {
   async getUsers() {
     const cachedUsers = await this.cacheManager.get<any[]>(this.CACHE_KEY_USERS);
     if (cachedUsers) {
+      this.logger.log(`[CACHE HIT] Utilizatorii au fost serviti din MemoryCache (${cachedUsers.length} inregistrari)`);
       return cachedUsers;
     }
 
+    this.logger.log('[CACHE MISS] Interogare PostgreSQL pentru lista de utilizatori...');
     const users = await this.prisma.utilizatori.findMany({
       include: { abonamente: true },
       orderBy: { id_utilizator: 'asc' },
@@ -92,6 +101,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.log(`Utilizator nou creat (${data.email_utilizator}) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
     return created;
   }
 
@@ -119,6 +129,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.log(`Utilizator #${id} actualizat -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
     return updated;
   }
 
@@ -130,6 +141,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.log(`Adaugate +${amountToAdd} credite pentru user #${id} -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
     return updated;
   }
 
@@ -141,6 +153,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.warn(`Utilizator #${id} si istoricul sau au fost sterse -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
     return deleted;
   }
 
@@ -148,9 +161,11 @@ export class NivelServicii implements INivelServicii {
   async getPlans() {
     const cachedPlans = await this.cacheManager.get<any[]>(this.CACHE_KEY_PLANS);
     if (cachedPlans) {
+      this.logger.log(`[CACHE HIT] Planurile de abonament au fost servite din MemoryCache (${cachedPlans.length} planuri)`);
       return cachedPlans;
     }
 
+    this.logger.log('[CACHE MISS] Interogare PostgreSQL pentru planurile de abonament...');
     const plans = await this.prisma.abonamente.findMany({
       orderBy: { id_abonament: 'asc' },
     });
@@ -174,6 +189,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_PLANS);
+    this.logger.log(`Plan abonament #${id} actualizat -> [CACHE INVALIDATE] ${this.CACHE_KEY_PLANS}`);
     return updated;
   }
 
@@ -247,6 +263,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.log(`Upgrade abonament pentru user #${userId} (+${extra} credite) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
 
     return {
       success: true,
@@ -255,11 +272,14 @@ export class NivelServicii implements INivelServicii {
   }
 
   async generateAi(userId: number, tip_text: string, tema: string) {
+    this.logger.log(`Cerere generare AI (tip: ${tip_text}, user: #${userId}, tema: "${tema}")`);
+
     const user = await this.prisma.utilizatori.findUnique({
       where: { id_utilizator: userId },
     });
 
     if (!user || user.credite_disponibile <= 0) {
+      this.logger.warn(`Generare AI blocata pentru user #${userId}: credite insuficiente.`);
       return { success: false, message: 'Credite AI insuficiente!' };
     }
 
@@ -289,6 +309,7 @@ export class NivelServicii implements INivelServicii {
     });
 
     await this.cacheManager.del(this.CACHE_KEY_USERS);
+    this.logger.log(`Text AI generat cu succes pentru user #${userId}. Credite ramase: ${updated.credite_disponibile}`);
 
     return {
       success: true,

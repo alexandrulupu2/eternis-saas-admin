@@ -11,14 +11,16 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var NivelServicii_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NivelServicii = void 0;
 const common_1 = require("@nestjs/common");
 const cache_manager_1 = require("@nestjs/cache-manager");
 const prisma_service_1 = require("./prisma.service");
-let NivelServicii = class NivelServicii {
+let NivelServicii = NivelServicii_1 = class NivelServicii {
     prisma;
     cacheManager;
+    logger = new common_1.Logger(NivelServicii_1.name);
     CACHE_KEY_PLANS = 'eternis_plans_all';
     CACHE_KEY_USERS = 'eternis_users_all';
     constructor(prisma, cacheManager) {
@@ -26,7 +28,9 @@ let NivelServicii = class NivelServicii {
         this.cacheManager = cacheManager;
     }
     async login(email, parola) {
+        this.logger.log(`Tentativa de autentificare pentru: ${email}`);
         if (!email || !parola) {
+            this.logger.warn('Autentificare esuata: campuri incomplete.');
             return { success: false, message: 'Vă rugăm să completați toate câmpurile!' };
         }
         const user = await this.prisma.utilizatori.findFirst({
@@ -34,11 +38,14 @@ let NivelServicii = class NivelServicii {
             include: { abonamente: true },
         });
         if (!user) {
+            this.logger.warn(`Autentificare esuata: email inexistent (${email}).`);
             return { success: false, message: 'Nu există niciun cont cu acest email!' };
         }
         if (user.parola_hash !== parola) {
+            this.logger.warn(`Autentificare esuata: parola gresita pentru ${email}.`);
             return { success: false, message: 'Parola introdusă este incorectă!' };
         }
+        this.logger.log(`Autentificare reusita: ${email} (rol: ${user.rol_utilizator})`);
         return {
             success: true,
             role: user.rol_utilizator,
@@ -48,8 +55,10 @@ let NivelServicii = class NivelServicii {
     async getUsers() {
         const cachedUsers = await this.cacheManager.get(this.CACHE_KEY_USERS);
         if (cachedUsers) {
+            this.logger.log(`[CACHE HIT] Utilizatorii au fost serviti din MemoryCache (${cachedUsers.length} inregistrari)`);
             return cachedUsers;
         }
+        this.logger.log('[CACHE MISS] Interogare PostgreSQL pentru lista de utilizatori...');
         const users = await this.prisma.utilizatori.findMany({
             include: { abonamente: true },
             orderBy: { id_utilizator: 'asc' },
@@ -84,6 +93,7 @@ let NivelServicii = class NivelServicii {
             },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.log(`Utilizator nou creat (${data.email_utilizator}) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return created;
     }
     async updateUser(id, data) {
@@ -104,6 +114,7 @@ let NivelServicii = class NivelServicii {
             include: { abonamente: true },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.log(`Utilizator #${id} actualizat -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return updated;
     }
     async addCredits(id, amount) {
@@ -113,6 +124,7 @@ let NivelServicii = class NivelServicii {
             data: { credite_disponibile: { increment: amountToAdd } },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.log(`Adaugate +${amountToAdd} credite pentru user #${id} -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return updated;
     }
     async deleteUserWithHistory(id) {
@@ -122,13 +134,16 @@ let NivelServicii = class NivelServicii {
             where: { id_utilizator: id },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.warn(`Utilizator #${id} si istoricul sau au fost sterse -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return deleted;
     }
     async getPlans() {
         const cachedPlans = await this.cacheManager.get(this.CACHE_KEY_PLANS);
         if (cachedPlans) {
+            this.logger.log(`[CACHE HIT] Planurile de abonament au fost servite din MemoryCache (${cachedPlans.length} planuri)`);
             return cachedPlans;
         }
+        this.logger.log('[CACHE MISS] Interogare PostgreSQL pentru planurile de abonament...');
         const plans = await this.prisma.abonamente.findMany({
             orderBy: { id_abonament: 'asc' },
         });
@@ -148,6 +163,7 @@ let NivelServicii = class NivelServicii {
             data: dataToUpdate,
         });
         await this.cacheManager.del(this.CACHE_KEY_PLANS);
+        this.logger.log(`Plan abonament #${id} actualizat -> [CACHE INVALIDATE] ${this.CACHE_KEY_PLANS}`);
         return updated;
     }
     async getAdminConversii() {
@@ -211,16 +227,19 @@ let NivelServicii = class NivelServicii {
             },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.log(`Upgrade abonament pentru user #${userId} (+${extra} credite) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return {
             success: true,
             user: updated,
         };
     }
     async generateAi(userId, tip_text, tema) {
+        this.logger.log(`Cerere generare AI (tip: ${tip_text}, user: #${userId}, tema: "${tema}")`);
         const user = await this.prisma.utilizatori.findUnique({
             where: { id_utilizator: userId },
         });
         if (!user || user.credite_disponibile <= 0) {
+            this.logger.warn(`Generare AI blocata pentru user #${userId}: credite insuficiente.`);
             return { success: false, message: 'Credite AI insuficiente!' };
         }
         const updated = await this.prisma.utilizatori.update({
@@ -244,6 +263,7 @@ let NivelServicii = class NivelServicii {
             },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
+        this.logger.log(`Text AI generat cu succes pentru user #${userId}. Credite ramase: ${updated.credite_disponibile}`);
         return {
             success: true,
             rezultat,
@@ -252,7 +272,7 @@ let NivelServicii = class NivelServicii {
     }
 };
 exports.NivelServicii = NivelServicii;
-exports.NivelServicii = NivelServicii = __decorate([
+exports.NivelServicii = NivelServicii = NivelServicii_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, common_1.Inject)(cache_manager_1.CACHE_MANAGER)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService, Object])
