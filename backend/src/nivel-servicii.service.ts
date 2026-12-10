@@ -3,6 +3,7 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { PrismaService } from './prisma.service';
 import { INivelServicii } from './nivel-servicii.interface';
+import { signAuthToken } from './auth.guard';
 
 @Injectable()
 export class NivelServicii implements INivelServicii {
@@ -40,10 +41,49 @@ export class NivelServicii implements INivelServicii {
     }
 
     this.logger.log(`Autentificare reusita: ${email} (rol: ${user.rol_utilizator})`);
+    const token = signAuthToken({
+      userId: user.id_utilizator,
+      role: user.rol_utilizator,
+      email: user.email_utilizator,
+    });
+
     return {
       success: true,
       role: user.rol_utilizator,
       userId: user.id_utilizator,
+      email: user.email_utilizator,
+      token,
+    };
+  }
+
+    async register(email: string, parola: string) {
+    this.logger.log(`Tentativa de inregistrare cont nou: ${email}`);
+    if (!email || !parola) {
+      return { success: false, message: 'Completați emailul și parola!' };
+    }
+    const existing = await this.prisma.utilizatori.findFirst({
+      where: { email_utilizator: email },
+    });
+    if (existing) {
+      return { success: false, message: 'Există deja un cont înregistrat cu acest email!' };
+    }
+    const created = await this.createUser({
+      email_utilizator: email,
+      parola_hash: parola,
+      rol_utilizator: 'USER',
+      credite_disponibile: 15,
+    });
+    const token = signAuthToken({
+      userId: created.id_utilizator,
+      role: created.rol_utilizator,
+      email: created.email_utilizator,
+    });
+    return {
+      success: true,
+      role: created.rol_utilizator,
+      userId: created.id_utilizator,
+      email: created.email_utilizator,
+      token,
     };
   }
 
@@ -318,3 +358,5 @@ export class NivelServicii implements INivelServicii {
     };
   }
 }
+
+

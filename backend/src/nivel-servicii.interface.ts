@@ -4,6 +4,7 @@ export const NIVEL_SERVICII_TOKEN = 'NIVEL_SERVICII_TOKEN';
 
 export interface INivelServicii {
   login(email: string, parola: string): Promise<any>;
+  register(email: string, parola: string): Promise<any>;
 
   getUsers(): Promise<any[]>;
   getFormattedUsersForMvc(): Promise<{ users: any[]; totalUsers: number }>;
@@ -28,3 +29,4 @@ export interface INivelServicii {
   upgradeUser(userId: number, id_abonament: number | undefined, crediteExtra: number): Promise<any>;
   generateAi(userId: number, tip_text: string, tema: string): Promise<any>;
 }
+

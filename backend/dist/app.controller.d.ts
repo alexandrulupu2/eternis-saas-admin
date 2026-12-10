@@ -4,6 +4,7 @@ export declare class AppController {
     private readonly nivelServicii;
     constructor(nivelServicii: INivelServicii);
     login(body: LoginDto): Promise<any>;
+    register(body: LoginDto): Promise<any>;
     getUsers(): Promise<any[]>;
     createUser(body: CreateUserDto): Promise<any>;
     updateUser(id: string, body: UpdateUserDto): Promise<any>;
@@ -13,7 +14,7 @@ export declare class AppController {
     updatePlan(id: string, body: UpdatePlanDto): Promise<any>;
     getAdminConversii(): Promise<any[]>;
     getAdminTranzactii(): Promise<any[]>;
-    getUserDashboard(id: string): Promise<any>;
-    upgradeUser(body: UpgradeUserDto): Promise<any>;
-    generateAi(body: GenerateAiDto): Promise<any>;
+    getUserDashboard(id: string, req: any): Promise<any>;
+    upgradeUser(body: UpgradeUserDto, req: any): Promise<any>;
+    generateAi(body: GenerateAiDto, req: any): Promise<any>;
 }

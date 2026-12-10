@@ -2,6 +2,7 @@ import { CreateUserDto, UpdatePlanDto, UpdateUserDto } from './dto';
 export declare const NIVEL_SERVICII_TOKEN = "NIVEL_SERVICII_TOKEN";
 export interface INivelServicii {
     login(email: string, parola: string): Promise<any>;
+    register(email: string, parola: string): Promise<any>;
     getUsers(): Promise<any[]>;
     getFormattedUsersForMvc(): Promise<{
         users: any[];

@@ -17,6 +17,7 @@ exports.NivelServicii = void 0;
 const common_1 = require("@nestjs/common");
 const cache_manager_1 = require("@nestjs/cache-manager");
 const prisma_service_1 = require("./prisma.service");
+const auth_guard_1 = require("./auth.guard");
 let NivelServicii = NivelServicii_1 = class NivelServicii {
     prisma;
     cacheManager;
@@ -46,10 +47,47 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
             return { success: false, message: 'Parola introdusă este incorectă!' };
         }
         this.logger.log(`Autentificare reusita: ${email} (rol: ${user.rol_utilizator})`);
+        const token = (0, auth_guard_1.signAuthToken)({
+            userId: user.id_utilizator,
+            role: user.rol_utilizator,
+            email: user.email_utilizator,
+        });
         return {
             success: true,
             role: user.rol_utilizator,
             userId: user.id_utilizator,
+            email: user.email_utilizator,
+            token,
+        };
+    }
+    async register(email, parola) {
+        this.logger.log(`Tentativa de inregistrare cont nou: ${email}`);
+        if (!email || !parola) {
+            return { success: false, message: 'Completați emailul și parola!' };
+        }
+        const existing = await this.prisma.utilizatori.findFirst({
+            where: { email_utilizator: email },
+        });
+        if (existing) {
+            return { success: false, message: 'Există deja un cont înregistrat cu acest email!' };
+        }
+        const created = await this.createUser({
+            email_utilizator: email,
+            parola_hash: parola,
+            rol_utilizator: 'USER',
+            credite_disponibile: 15,
+        });
+        const token = (0, auth_guard_1.signAuthToken)({
+            userId: created.id_utilizator,
+            role: created.rol_utilizator,
+            email: created.email_utilizator,
+        });
+        return {
+            success: true,
+            role: created.rol_utilizator,
+            userId: created.id_utilizator,
+            email: created.email_utilizator,
+            token,
         };
     }
     async getUsers() {

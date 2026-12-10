@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+        <button type="button" onClick={() => { clearAuthSession(); window.location.replace("/"); }} className="text-left w-full text-red-400 hover:text-red-300 font-bold px-4 py-3 rounded-lg hover:bg-red-950/30 transition cursor-pointer">?? Deconectare</button>
 
 function CreditsContent() {
   const searchParams = useSearchParams();
@@ -190,3 +191,8 @@ export default function CreditsPage() {
     </Suspense>
   );
 }
+
+
+
+
+

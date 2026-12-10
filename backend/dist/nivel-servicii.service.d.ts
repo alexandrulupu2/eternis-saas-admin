@@ -13,10 +13,29 @@ export declare class NivelServicii implements INivelServicii {
         message: string;
         role?: undefined;
         userId?: undefined;
+        email?: undefined;
+        token?: undefined;
     } | {
         success: boolean;
         role: string;
         userId: number;
+        email: string;
+        token: string;
+        message?: undefined;
+    }>;
+    register(email: string, parola: string): Promise<{
+        success: boolean;
+        message: string;
+        role?: undefined;
+        userId?: undefined;
+        email?: undefined;
+        token?: undefined;
+    } | {
+        success: boolean;
+        role: string;
+        userId: number;
+        email: string;
+        token: string;
         message?: undefined;
     }>;
     getUsers(): Promise<any[]>;
@@ -31,13 +50,13 @@ export declare class NivelServicii implements INivelServicii {
         credite_disponibile?: number | string;
         id_abonament?: number;
     }): Promise<{
+        id_utilizator: number;
+        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        credite_disponibile: number;
         id_abonament: number;
-        id_utilizator: number;
-        id_client: number | null;
+        credite_disponibile: number;
         data_creare: Date;
     }>;
     updateUser(id: number, data: {
@@ -50,37 +69,37 @@ export declare class NivelServicii implements INivelServicii {
         abonamente: {
             id_abonament: number;
             nume_plan: string;
-            pret_simulat: import("@prisma/client/runtime/library").Decimal;
             credite_lunare: number;
+            pret_simulat: import("@prisma/client/runtime/library").Decimal;
         };
     } & {
+        id_utilizator: number;
+        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        credite_disponibile: number;
         id_abonament: number;
-        id_utilizator: number;
-        id_client: number | null;
+        credite_disponibile: number;
         data_creare: Date;
     }>;
     addCredits(id: number, amount?: number | string): Promise<{
+        id_utilizator: number;
+        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        credite_disponibile: number;
         id_abonament: number;
-        id_utilizator: number;
-        id_client: number | null;
+        credite_disponibile: number;
         data_creare: Date;
     }>;
     deleteUserWithHistory(id: number): Promise<{
+        id_utilizator: number;
+        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        credite_disponibile: number;
         id_abonament: number;
-        id_utilizator: number;
-        id_client: number | null;
+        credite_disponibile: number;
         data_creare: Date;
     }>;
     getPlans(): Promise<any[]>;
@@ -91,8 +110,8 @@ export declare class NivelServicii implements INivelServicii {
     }): Promise<{
         id_abonament: number;
         nume_plan: string;
-        pret_simulat: import("@prisma/client/runtime/library").Decimal;
         credite_lunare: number;
+        pret_simulat: import("@prisma/client/runtime/library").Decimal;
     }>;
     getAdminConversii(): Promise<({
         utilizatori: {
@@ -109,15 +128,15 @@ export declare class NivelServicii implements INivelServicii {
         data_conversie: Date;
     })[]>;
     getAdminTranzactii(): Promise<({
-        abonamente: {
-            nume_plan: string;
-        };
         utilizatori: {
             email_utilizator: string;
         };
+        abonamente: {
+            nume_plan: string;
+        };
     } & {
-        id_abonament: number;
         id_utilizator: number;
+        id_abonament: number;
         id_tranzactie: number;
         suma_simulata: import("@prisma/client/runtime/library").Decimal;
         credite_adaugate: number;
@@ -128,17 +147,17 @@ export declare class NivelServicii implements INivelServicii {
         abonamente: {
             id_abonament: number;
             nume_plan: string;
-            pret_simulat: import("@prisma/client/runtime/library").Decimal;
             credite_lunare: number;
+            pret_simulat: import("@prisma/client/runtime/library").Decimal;
         };
     } & {
+        id_utilizator: number;
+        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        credite_disponibile: number;
         id_abonament: number;
-        id_utilizator: number;
-        id_client: number | null;
+        credite_disponibile: number;
         data_creare: Date;
     }) | null>;
     upgradeUser(userId: number, id_abonament: number | undefined, crediteExtra: number): Promise<{
@@ -147,17 +166,17 @@ export declare class NivelServicii implements INivelServicii {
             abonamente: {
                 id_abonament: number;
                 nume_plan: string;
-                pret_simulat: import("@prisma/client/runtime/library").Decimal;
                 credite_lunare: number;
+                pret_simulat: import("@prisma/client/runtime/library").Decimal;
             };
         } & {
+            id_utilizator: number;
+            id_client: number | null;
             email_utilizator: string;
             parola_hash: string;
             rol_utilizator: string;
-            credite_disponibile: number;
             id_abonament: number;
-            id_utilizator: number;
-            id_client: number | null;
+            credite_disponibile: number;
             data_creare: Date;
         };
     }>;

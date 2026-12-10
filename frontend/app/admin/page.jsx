@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { clearAuthSession } from '../../lib/auth';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'plans' | 'ai' | 'transactions'
@@ -272,9 +272,16 @@ export default function AdminPage() {
           </nav>
         </div>
 
-        <Link href="/" className="text-red-400 hover:text-red-300 font-bold px-4 py-3 rounded-lg hover:bg-red-950/30 transition">
+        <button
+          type="button"
+          onClick={() => {
+            clearAuthSession();
+            window.location.replace('/');
+          }}
+          className="text-left w-full text-red-400 hover:text-red-300 font-bold px-4 py-3 rounded-lg hover:bg-red-950/30 transition cursor-pointer"
+        >
           🚪 Deconectare
-        </Link>
+        </button>
       </aside>
 
       {/* CONTINUT PRINCIPAL */}

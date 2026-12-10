@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { clearAuthSession } from "../../lib/auth";
 
 function UserContent() {
   const searchParams = useSearchParams();
@@ -44,42 +45,30 @@ function UserContent() {
   return (
     <div className="min-h-screen bg-[#09090b] text-slate-50 py-10 px-5 font-sans">
       <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center border-b-2 border-[#d4af37] pb-5 mb-9">
+        <div className="flex flex-wrap justify-between items-center gap-4 border-b-2 border-[#d4af37] pb-5 mb-9">
           <div>
             <h1 className="text-3xl font-serif font-bold text-white">Panou Parohie / Preot</h1>
             <p className="text-zinc-400 text-sm mt-1">
               Conectat ca: <strong className="text-white">{user.email_utilizator}</strong>
             </p>
           </div>
-          <Link
-            href="/"
-            className="text-red-500 font-bold border border-red-500/50 px-4 py-2 rounded-lg hover:bg-red-500 hover:text-white transition text-sm"
-          >
-            🚪 Deconectare
-          </Link>
-        </div>
-
-        {/* CARD PLAN SAAS CU BUTON UPGRADE ABONAMENT */}
-        <div className="bg-[#121215] border border-[#d4af37] p-7 rounded-2xl mb-9 flex flex-col md:flex-row justify-between items-center gap-6 shadow-[0_10px_30px_rgba(212,175,55,0.15)]">
-          <div>
-            <p className="text-[#d4af37] text-xs font-bold uppercase tracking-widest">Abonament SaaS Activ</p>
-            <h3 className="text-2xl font-serif font-bold text-[#fef08a] mt-1">
-              {user.abonamente ? user.abonamente.nume_plan : "Plan Free"}
-            </h3>
-            <p className="text-zinc-400 text-sm mt-1">Generări asistate de AI pentru predici și anunțuri parohiale.</p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="bg-[#09090b] border border-[#d4af37]/60 text-[#fef08a] px-5 py-3 rounded-xl font-black text-lg text-center">
-              {user.credite_disponibile} credite AI
-            </div>
-
+          <div className="flex items-center gap-3">
             <Link
-              href={`/credits?userId=${user.id_utilizator}`}
-              className="bg-gradient-to-r from-[#d4af37] to-[#aa7c11] text-black px-5 py-3.5 rounded-xl font-black text-sm uppercase tracking-wider shadow-[0_4px_20px_rgba(212,175,55,0.35)] hover:opacity-95 transition text-center"
+              href={`/credits?userId=${userId}`}
+              className="bg-[#d4af37]/15 text-[#fef08a] border border-[#d4af37] px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-[#d4af37] hover:text-black transition"
             >
-              ⭐ Upgrade Abonament
+              ✨ {user.credite_disponibile} Credite AI
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                clearAuthSession();
+                window.location.replace("/");
+              }}
+              className="text-red-400 hover:text-red-300 font-bold px-4 py-2.5 rounded-lg hover:bg-red-950/30 transition cursor-pointer"
+            >
+              🚪 Deconectare
+            </button>
           </div>
         </div>
 

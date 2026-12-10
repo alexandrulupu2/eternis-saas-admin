@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppController = void 0;
 const common_1 = require("@nestjs/common");
 const nivel_servicii_interface_1 = require("./nivel-servicii.interface");
+const auth_guard_1 = require("./auth.guard");
 const dto_1 = require("./dto");
 let AppController = class AppController {
     nivelServicii;
@@ -23,6 +24,9 @@ let AppController = class AppController {
     }
     async login(body) {
         return this.nivelServicii.login(body.email, body.parola);
+    }
+    async register(body) {
+        return this.nivelServicii.register(body.email, body.parola);
     }
     async getUsers() {
         return this.nivelServicii.getUsers();
@@ -51,14 +55,20 @@ let AppController = class AppController {
     async getAdminTranzactii() {
         return this.nivelServicii.getAdminTranzactii();
     }
-    async getUserDashboard(id) {
-        return this.nivelServicii.getUserDashboard(Number(id));
+    async getUserDashboard(id, req) {
+        const requestedId = Number(id);
+        if (req.user.role !== 'ADMIN' && req.user.userId !== requestedId) {
+            throw new common_1.ForbiddenException('Nu poți accesa datele altui utilizator.');
+        }
+        return this.nivelServicii.getUserDashboard(requestedId);
     }
-    async upgradeUser(body) {
-        return this.nivelServicii.upgradeUser(body.userId, body.id_abonament, body.crediteExtra);
+    async upgradeUser(body, req) {
+        const targetUserId = req.user.role === 'ADMIN' ? body.userId : req.user.userId;
+        return this.nivelServicii.upgradeUser(targetUserId, body.id_abonament, body.crediteExtra);
     }
-    async generateAi(body) {
-        return this.nivelServicii.generateAi(body.userId, body.tip_text, body.tema);
+    async generateAi(body, req) {
+        const targetUserId = req.user.role === 'ADMIN' ? body.userId : req.user.userId;
+        return this.nivelServicii.generateAi(targetUserId, body.tip_text, body.tema);
     }
 };
 exports.AppController = AppController;
@@ -70,12 +80,23 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "login", null);
 __decorate([
+    (0, common_1.Post)('register'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [dto_1.LoginDto]),
+    __metadata("design:returntype", Promise)
+], AppController.prototype, "register", null);
+__decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Get)('admin/users'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getUsers", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Post)('admin/users'),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -83,6 +104,8 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "createUser", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Put)('admin/users/:id'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
@@ -91,6 +114,8 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "updateUser", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Post)('admin/users/:id/credits'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
@@ -99,6 +124,8 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "addCredits", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Delete)('admin/users/:id'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
@@ -106,12 +133,15 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "deleteUser", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
     (0, common_1.Get)('plans'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getPlans", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Put)('admin/plans/:id'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
@@ -120,36 +150,46 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "updatePlan", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Get)('admin/conversii'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getAdminConversii", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
+    (0, auth_guard_1.Roles)('ADMIN'),
     (0, common_1.Get)('admin/tranzactii'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getAdminTranzactii", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
     (0, common_1.Get)('user/:id'),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getUserDashboard", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
     (0, common_1.Post)('user/upgrade'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [dto_1.UpgradeUserDto]),
+    __metadata("design:paramtypes", [dto_1.UpgradeUserDto, Object]),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "upgradeUser", null);
 __decorate([
+    (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
     (0, common_1.Post)('user/generate-ai'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [dto_1.GenerateAiDto]),
+    __metadata("design:paramtypes", [dto_1.GenerateAiDto, Object]),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "generateAi", null);
 exports.AppController = AppController = __decorate([
