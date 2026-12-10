@@ -43,6 +43,7 @@ export declare class NivelServicii implements INivelServicii {
         users: any[];
         totalUsers: number;
     }>;
+    private getCreditsForPlan;
     createUser(data: {
         email_utilizator: string;
         parola_hash: string;

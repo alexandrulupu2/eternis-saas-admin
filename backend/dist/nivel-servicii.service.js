@@ -115,26 +115,42 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
             totalUsers: formattedUsers.length,
         };
     }
+    async getCreditsForPlan(planId) {
+        const allPlans = await this.prisma.abonamente.findMany({ orderBy: { id_abonament: 'asc' } });
+        const idx = allPlans.findIndex((p) => p.id_abonament === Number(planId));
+        const plan = idx >= 0 ? allPlans[idx] : null;
+        if (plan && Number(plan.credite_lunare) > 0) {
+            return Number(plan.credite_lunare);
+        }
+        const fallbacks = [15, 50, 150];
+        return idx >= 0 && fallbacks[idx] !== undefined ? fallbacks[idx] : 15;
+    }
     async createUser(data) {
-        const defaultPlan = await this.prisma.abonamente.findFirst();
+        const defaultPlan = await this.prisma.abonamente.findFirst({ orderBy: { id_abonament: 'asc' } });
+        const targetPlanId = data.id_abonament
+            ? Number(data.id_abonament)
+            : defaultPlan
+                ? defaultPlan.id_abonament
+                : 1;
+        const planCredits = await this.getCreditsForPlan(targetPlanId);
+        const initialCredits = data.credite_disponibile !== undefined && Number(data.credite_disponibile) !== 15
+            ? Number(data.credite_disponibile)
+            : planCredits;
         const created = await this.prisma.utilizatori.create({
             data: {
                 email_utilizator: data.email_utilizator,
                 parola_hash: data.parola_hash,
                 rol_utilizator: data.rol_utilizator || 'USER',
-                credite_disponibile: Number(data.credite_disponibile) || 15,
-                id_abonament: data.id_abonament
-                    ? Number(data.id_abonament)
-                    : defaultPlan
-                        ? defaultPlan.id_abonament
-                        : 1,
+                credite_disponibile: initialCredits,
+                id_abonament: targetPlanId,
             },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
-        this.logger.log(`Utilizator nou creat (${data.email_utilizator}) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
+        this.logger.log(`Utilizator nou creat (${data.email_utilizator}, plan #${targetPlanId}, ${initialCredits} credite) -> [CACHE INVALIDATE] ${this.CACHE_KEY_USERS}`);
         return created;
     }
     async updateUser(id, data) {
+        const existingUser = await this.prisma.utilizatori.findUnique({ where: { id_utilizator: id } });
         const dataToUpdate = {};
         if (data.email_utilizator)
             dataToUpdate.email_utilizator = data.email_utilizator;
@@ -144,8 +160,16 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
             dataToUpdate.rol_utilizator = data.rol_utilizator;
         if (data.credite_disponibile !== undefined)
             dataToUpdate.credite_disponibile = Number(data.credite_disponibile);
-        if (data.id_abonament !== undefined)
-            dataToUpdate.id_abonament = Number(data.id_abonament);
+        if (data.id_abonament !== undefined) {
+            const newPlanId = Number(data.id_abonament);
+            dataToUpdate.id_abonament = newPlanId;
+            const planChanged = !existingUser || existingUser.id_abonament !== newPlanId;
+            const creditsNotManuallyChanged = data.credite_disponibile === undefined ||
+                (existingUser && Number(data.credite_disponibile) === Number(existingUser.credite_disponibile));
+            if (planChanged && creditsNotManuallyChanged) {
+                dataToUpdate.credite_disponibile = await this.getCreditsForPlan(newPlanId);
+            }
+        }
         const updated = await this.prisma.utilizatori.update({
             where: { id_utilizator: id },
             data: dataToUpdate,

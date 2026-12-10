@@ -30,7 +30,7 @@ function UserContent() {
       });
       const data = await res.json();
       if (data.success) {
-        setResult(data.text);
+        setResult(data.text || data.rezultat);
         setUser((prev: any) => ({ ...prev, credite_disponibile: data.crediteRamase }));
       } else {
         alert(data.message);
@@ -50,14 +50,20 @@ function UserContent() {
             <h1 className="text-3xl font-serif font-bold text-white">Panou Parohie / Preot</h1>
             <p className="text-zinc-400 text-sm mt-1">
               Conectat ca: <strong className="text-white">{user.email_utilizator}</strong>
+              {user.abonamente?.nume_plan && (
+                <span className="ml-2 text-[#d4af37] font-semibold">• {user.abonamente.nume_plan}</span>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="bg-[#121215] text-[#fef08a] border border-[#d4af37]/60 px-4 py-2.5 rounded-lg text-sm font-bold">
+              ✨ {user.credite_disponibile} Credite AI
+            </div>
             <Link
               href={`/credits?userId=${userId}`}
-              className="bg-[#d4af37]/15 text-[#fef08a] border border-[#d4af37] px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-[#d4af37] hover:text-black transition"
+              className="bg-gradient-to-r from-[#d4af37] to-[#aa7c11] text-black px-4 py-2.5 rounded-lg text-sm font-black uppercase tracking-wider hover:opacity-95 transition shadow-md"
             >
-              ✨ {user.credite_disponibile} Credite AI
+              💎 Upgrade Plan
             </Link>
             <button
               type="button"
