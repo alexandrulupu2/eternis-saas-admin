@@ -17,4 +17,8 @@ export declare class AppController {
     getUserDashboard(id: string, req: any): Promise<any>;
     upgradeUser(body: UpgradeUserDto, req: any): Promise<any>;
     generateAi(body: GenerateAiDto, req: any): Promise<any>;
+    getCatalogFunerar(): Promise<any>;
+    createProgramareUser(body: any): Promise<any>;
+    getProgramariUser(id: string): Promise<any>;
+    getAllProgramariAdmin(): Promise<any>;
 }

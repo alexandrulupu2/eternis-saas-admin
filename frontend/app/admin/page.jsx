@@ -9,6 +9,7 @@ export default function AdminPage() {
   const [plans, setPlans] = useState([]);
   const [conversii, setConversii] = useState([]);
   const [tranzactii, setTranzactii] = useState([]);
+  const [programari, setProgramari] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
 
@@ -49,17 +50,19 @@ export default function AdminPage() {
 
   const fetchAllData = async () => {
     try {
-      const [resUsers, resPlans, resConv, resTx] = await Promise.all([
+      const [resUsers, resPlans, resConv, resTx, resProg] = await Promise.all([
         fetch('http://localhost:3001/api/admin/users'),
         fetch('http://localhost:3001/api/plans'),
         fetch('http://localhost:3001/api/admin/conversii'),
         fetch('http://localhost:3001/api/admin/tranzactii').catch(() => null),
+        fetch('http://localhost:3001/api/admin/programari').catch(() => null),
       ]);
 
       if (resUsers?.ok) setUsers(await resUsers.json());
       if (resPlans?.ok) setPlans(await resPlans.json());
       if (resConv?.ok) setConversii(await resConv.json());
       if (resTx?.ok) setTranzactii(await resTx.json());
+      if (resProg?.ok) setProgramari(await resProg.json());
     } catch (err) {
       console.error('Eroare la încărcarea datelor:', err);
     } finally {
@@ -258,6 +261,19 @@ export default function AdminPage() {
             >
               <span>💳 Tranzacții & Încasări</span>
               <span className="text-xs px-2 py-0.5 rounded-full bg-black/20">{tranzactii.length}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('programari')}
+              className={`w-full text-left px-4 py-3 rounded-lg font-bold transition cursor-pointer flex items-center justify-between ${
+                activeTab === 'programari'
+                  ? 'bg-gradient-to-r from-[#d4af37] to-[#aa7c11] text-black'
+                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
+              }`}
+            >
+              <span>🕯️ Programări Înmormântări</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-black/20">{programari.length}</span>
             </button>
 
             <div className="pt-4 border-t border-zinc-800">
@@ -562,6 +578,96 @@ export default function AdminPage() {
                         </td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 5: PROGRAMARI INMORMANTARI ==================== */}
+        {activeTab === 'programari' && (
+          <div>
+            <h2 className="text-xl font-serif text-white mb-4">
+              Registru Decedați & Programări Înmormântări ({programari.length})
+            </h2>
+            <div className="bg-[#121215] border border-zinc-800 rounded-xl overflow-x-auto">
+              {programari.length === 0 ? (
+                <div className="p-8 text-zinc-400 text-sm">
+                  Nu există încă solicitări de înmormântare trimise de familii.
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#1c1917] text-[#d4af37] text-xs uppercase">
+                      <th className="p-4">ID</th>
+                      <th className="p-4">Persoană Decedată</th>
+                      <th className="p-4">Aparținător & Contact</th>
+                      <th className="p-4">Cimitir & Oraș</th>
+                      <th className="p-4">Data Înmormântării</th>
+                      <th className="p-4">Servicii Alese & Total</th>
+                      <th className="p-4">Observații</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {programari.map((p) => {
+                      const totalServicii = (p.programari_servicii || []).reduce(
+                        (sum, ps) => sum + Number(ps.servicii?.pret_serviciu || 0),
+                        0
+                      );
+                      return (
+                        <tr key={p.id_programare} className="border-t border-zinc-800 hover:bg-[#d4af37]/5 align-top">
+                          <td className="p-4 text-zinc-400 font-bold">#{p.id_programare}</td>
+                          <td className="p-4">
+                            <div className="font-bold text-white">
+                              {p.decedati?.nume_decedat} {p.decedati?.prenume_decedat}
+                            </div>
+                            <div className="text-xs text-zinc-400 mt-0.5">
+                              Deces: {p.decedati?.data_deces ? new Date(p.decedati.data_deces).toLocaleDateString('ro-RO') : '-'}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="font-semibold text-zinc-200">
+                              {p.clienti?.nume_client} {p.clienti?.prenume_client}
+                            </div>
+                            <div className="text-xs text-[#d4af37] mt-0.5">
+                              📞 {p.clienti?.telefon_client || 'Fără telefon'}
+                            </div>
+                            <div className="text-xs text-zinc-500">
+                              {p.clienti?.email_client || ''}
+                            </div>
+                          </td>
+                          <td className="p-4 text-sm text-zinc-300">
+                            <div className="font-semibold text-white">{p.cimitir?.oras?.nume_oras || '-'}</div>
+                            <div className="text-xs text-zinc-400">{p.cimitir?.adresa || '-'}</div>
+                          </td>
+                          <td className="p-4">
+                            <span className="bg-[#d4af37]/15 text-[#fef08a] border border-[#d4af37]/50 px-2.5 py-1 rounded text-xs font-bold">
+                              📅 {p.data_inmormantare ? new Date(p.data_inmormantare).toLocaleDateString('ro-RO') : '-'}
+                            </span>
+                          </td>
+                          <td className="p-4 text-xs">
+                            {p.programari_servicii?.length > 0 ? (
+                              <div className="space-y-1">
+                                {p.programari_servicii.map((ps) => (
+                                  <div key={ps.id_serviciu} className="text-zinc-300">
+                                    • {ps.servicii?.nume_serviciu} ({Number(ps.servicii?.pret_serviciu)} RON)
+                                  </div>
+                                ))}
+                                <div className="text-emerald-400 font-black pt-1">
+                                  Total: {totalServicii} RON
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-zinc-500">Fără servicii extra</span>
+                            )}
+                          </td>
+                          <td className="p-4 text-xs text-zinc-400 max-w-xs">
+                            {p.observatii || '-'}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

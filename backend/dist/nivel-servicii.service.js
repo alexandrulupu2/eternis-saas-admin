@@ -474,6 +474,156 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
             crediteRamase: updated.credite_disponibile,
         };
     }
+    async getCatalogFunerar() {
+        let orase = await this.prisma.oras.findMany({
+            include: { cimitir: { include: { parcele: true } } },
+        });
+        const existingCimitire = await this.prisma.cimitir.count();
+        if (existingCimitire === 0) {
+            const orasNou = await this.prisma.oras.create({
+                data: {
+                    nume_oras: 'Suceava',
+                    judet: 'Suceava',
+                    cimitir: {
+                        create: [
+                            {
+                                locuri_vacante: 45,
+                                adresa: 'Cimitirul Pacea — Str. Parcului nr. 12',
+                                parcele: {
+                                    create: [
+                                        { numar_parcela: 'Parcela A - Centrală', capacitate: 20 },
+                                        { numar_parcela: 'Parcela B - Nord', capacitate: 25 },
+                                    ],
+                                },
+                            },
+                            {
+                                locuri_vacante: 30,
+                                adresa: 'Cimitirul Sf. Dumitru — Str. Cetății nr. 4',
+                                parcele: {
+                                    create: [{ numar_parcela: 'Parcela S1', capacitate: 30 }],
+                                },
+                            },
+                        ],
+                    },
+                },
+                include: { cimitir: { include: { parcele: true } } },
+            });
+            orase = [orasNou];
+        }
+        let servicii = await this.prisma.servicii.findMany();
+        if (servicii.length === 0) {
+            await this.prisma.servicii.createMany({
+                data: [
+                    { nume_serviciu: 'Slujbă de înmormântare și rânduială bisericească', pret_serviciu: 500 },
+                    { nume_serviciu: 'Pregătire loc de veci și săpat groapă', pret_serviciu: 750 },
+                    { nume_serviciu: 'Transport funerar și coroană comemorativă', pret_serviciu: 450 },
+                    { nume_serviciu: 'Pomenire (Parastas la 40 de zile)', pret_serviciu: 350 },
+                ],
+            });
+            servicii = await this.prisma.servicii.findMany();
+        }
+        const cimitire = await this.prisma.cimitir.findMany({
+            include: { oras: true, parcele: true },
+        });
+        return { orase, cimitire, servicii };
+    }
+    async createProgramareUser(body) {
+        const userId = Number(body.userId);
+        const user = await this.prisma.utilizatori.findUnique({
+            where: { id_utilizator: userId },
+        });
+        if (!user)
+            return { success: false, message: 'Utilizator negăsit.' };
+        let clientId = user.id_client;
+        if (clientId) {
+            await this.prisma.clienti.update({
+                where: { id_client: clientId },
+                data: {
+                    nume_client: body.nume_client || 'Aparținător',
+                    prenume_client: body.prenume_client || '',
+                    telefon_client: body.telefon_client || null,
+                    email_client: user.email_utilizator,
+                    adresa_client: body.adresa_client || null,
+                },
+            });
+        }
+        else {
+            const clientNou = await this.prisma.clienti.create({
+                data: {
+                    nume_client: body.nume_client || 'Aparținător',
+                    prenume_client: body.prenume_client || '',
+                    telefon_client: body.telefon_client || null,
+                    email_client: user.email_utilizator,
+                    adresa_client: body.adresa_client || null,
+                },
+            });
+            clientId = clientNou.id_client;
+            await this.prisma.utilizatori.update({
+                where: { id_utilizator: userId },
+                data: { id_client: clientId },
+            });
+        }
+        const decedat = await this.prisma.decedati.create({
+            data: {
+                nume_decedat: body.nume_decedat,
+                prenume_decedat: body.prenume_decedat,
+                data_nastere_decedat: body.data_nastere_decedat ? new Date(body.data_nastere_decedat) : null,
+                data_deces: new Date(body.data_deces),
+                id_client: clientId,
+            },
+        });
+        const serviciiIds = Array.isArray(body.serviciiIds)
+            ? body.serviciiIds.map((id) => Number(id))
+            : [];
+        const programare = await this.prisma.programari.create({
+            data: {
+                id_client: clientId,
+                id_decedat: decedat.id_decedat,
+                id_cimitir: Number(body.id_cimitir),
+                data_programare: new Date(),
+                data_inmormantare: new Date(body.data_inmormantare),
+                observatii: body.observatii || null,
+                programari_servicii: serviciiIds.length
+                    ? {
+                        create: serviciiIds.map((id_serviciu) => ({ id_serviciu })),
+                    }
+                    : undefined,
+            },
+            include: {
+                decedati: true,
+                cimitir: { include: { oras: true } },
+                programari_servicii: { include: { servicii: true } },
+            },
+        });
+        return { success: true, programare };
+    }
+    async getProgramariUser(userId) {
+        const user = await this.prisma.utilizatori.findUnique({
+            where: { id_utilizator: userId },
+        });
+        if (!user?.id_client)
+            return [];
+        return this.prisma.programari.findMany({
+            where: { id_client: user.id_client },
+            orderBy: { id_programare: 'desc' },
+            include: {
+                decedati: true,
+                cimitir: { include: { oras: true } },
+                programari_servicii: { include: { servicii: true } },
+            },
+        });
+    }
+    async getAllProgramariAdmin() {
+        return this.prisma.programari.findMany({
+            orderBy: { id_programare: 'desc' },
+            include: {
+                clienti: true,
+                decedati: true,
+                cimitir: { include: { oras: true, parcele: true } },
+                programari_servicii: { include: { servicii: true } },
+            },
+        });
+    }
 };
 exports.NivelServicii = NivelServicii;
 exports.NivelServicii = NivelServicii = NivelServicii_1 = __decorate([

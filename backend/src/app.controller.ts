@@ -127,5 +127,24 @@ export class AppController {
     const targetUserId = req.user.role === 'ADMIN' ? body.userId : req.user.userId;
     return this.nivelServicii.generateAi(targetUserId, body.tip_text, body.tema);
   }
-}
+  @Get('funerare/catalog')
+  getCatalogFunerar() {
+    return this.nivelServicii.getCatalogFunerar();
+  }
 
+  @Post('user/programare')
+  createProgramareUser(@Body() body: any) {
+    return this.nivelServicii.createProgramareUser(body);
+  }
+
+  @Get('user/:id/programari')
+  getProgramariUser(@Param('id') id: string) {
+    return this.nivelServicii.getProgramariUser(Number(id));
+  }
+
+  @Get('admin/programari')
+  getAllProgramariAdmin() {
+    return this.nivelServicii.getAllProgramariAdmin();
+  }
+
+}

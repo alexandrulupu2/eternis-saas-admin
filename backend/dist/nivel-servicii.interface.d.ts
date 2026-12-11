@@ -25,4 +25,8 @@ export interface INivelServicii {
     getUserDashboard(id: number): Promise<any>;
     upgradeUser(userId: number, id_abonament: number | undefined, crediteExtra: number): Promise<any>;
     generateAi(userId: number, tip_text: string, tema: string): Promise<any>;
+    getCatalogFunerar(): Promise<any>;
+    createProgramareUser(body: any): Promise<any>;
+    getProgramariUser(userId: number): Promise<any>;
+    getAllProgramariAdmin(): Promise<any>;
 }

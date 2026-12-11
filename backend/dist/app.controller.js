@@ -70,6 +70,18 @@ let AppController = class AppController {
         const targetUserId = req.user.role === 'ADMIN' ? body.userId : req.user.userId;
         return this.nivelServicii.generateAi(targetUserId, body.tip_text, body.tema);
     }
+    getCatalogFunerar() {
+        return this.nivelServicii.getCatalogFunerar();
+    }
+    createProgramareUser(body) {
+        return this.nivelServicii.createProgramareUser(body);
+    }
+    getProgramariUser(id) {
+        return this.nivelServicii.getProgramariUser(Number(id));
+    }
+    getAllProgramariAdmin() {
+        return this.nivelServicii.getAllProgramariAdmin();
+    }
 };
 exports.AppController = AppController;
 __decorate([
@@ -192,6 +204,32 @@ __decorate([
     __metadata("design:paramtypes", [dto_1.GenerateAiDto, Object]),
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "generateAi", null);
+__decorate([
+    (0, common_1.Get)('funerare/catalog'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], AppController.prototype, "getCatalogFunerar", null);
+__decorate([
+    (0, common_1.Post)('user/programare'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], AppController.prototype, "createProgramareUser", null);
+__decorate([
+    (0, common_1.Get)('user/:id/programari'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], AppController.prototype, "getProgramariUser", null);
+__decorate([
+    (0, common_1.Get)('admin/programari'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], AppController.prototype, "getAllProgramariAdmin", null);
 exports.AppController = AppController = __decorate([
     (0, common_1.Controller)('api'),
     __param(0, (0, common_1.Inject)(nivel_servicii_interface_1.NIVEL_SERVICII_TOKEN)),
