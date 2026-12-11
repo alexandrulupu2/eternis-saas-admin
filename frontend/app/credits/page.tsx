@@ -2,6 +2,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { getAuthSession } from "../../lib/auth";
 
 function CreditsContent() {
   const searchParams = useSearchParams();
@@ -13,11 +14,11 @@ function CreditsContent() {
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
-    fetch(`http://localhost:3001/api/user/${userId}`)
+    fetch(`http://localhost:3001/api/user/${userId}`, { headers: { Authorization: `Bearer ${getAuthSession()?.token || ""}` } })
       .then((res) => res.json())
       .then((data) => setUser(data));
 
-    fetch("http://localhost:3001/api/plans")
+    fetch("http://localhost:3001/api/plans", { headers: { Authorization: `Bearer ${getAuthSession()?.token || ""}` } })
       .then((res) => res.json())
       .then((data) => setPlans(data));
   }, [userId]);
@@ -27,7 +28,7 @@ function CreditsContent() {
     try {
       const res = await fetch("http://localhost:3001/api/user/upgrade", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getAuthSession()?.token || ""}` },
         body: JSON.stringify({
           userId: Number(userId),
           id_abonament,

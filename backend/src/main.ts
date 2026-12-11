@@ -1,4 +1,5 @@
-﻿import { NestFactory } from '@nestjs/core';
+﻿import 'dotenv/config';
+import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { join } from 'path';
@@ -30,3 +31,4 @@ async function bootstrap() {
   logger.log('Backend NestJS Eternis ruleaza pe http://localhost:3001 (MVC Admin pe /admin + REST API pe /api)');
 }
 bootstrap();
+

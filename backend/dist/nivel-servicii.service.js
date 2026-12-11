@@ -296,39 +296,181 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
         };
     }
     async generateAi(userId, tip_text, tema) {
-        this.logger.log(`Cerere generare AI (tip: ${tip_text}, user: #${userId}, tema: "${tema}")`);
+        const isImage = tip_text === 'imagine';
+        const cost = isImage ? 2 : 1;
+        this.logger.log(`Cerere generare AI (${isImage ? 'IMAGINE' : 'TEXT'}, tip: ${tip_text}, user: #${userId}, tema: "${tema}")`);
         const user = await this.prisma.utilizatori.findUnique({
             where: { id_utilizator: userId },
         });
-        if (!user || user.credite_disponibile <= 0) {
-            this.logger.warn(`Generare AI blocata pentru user #${userId}: credite insuficiente.`);
-            return { success: false, message: 'Credite AI insuficiente!' };
+        if (!user || user.credite_disponibile < cost) {
+            this.logger.warn(`Generare AI blocata pentru user #${userId}: credite insuficiente (necesar ${cost}).`);
+            return { success: false, message: `Credite AI insuficiente! Ai nevoie de minim ${cost} ${cost === 1 ? 'credit' : 'credite'}.` };
+        }
+        const geminiKey = process.env.GEMINI_API_KEY;
+        const openaiKey = process.env.OPENAI_API_KEY;
+        let rezultat = '';
+        let imageUrl = null;
+        if (isImage) {
+            const hfToken = process.env.HF_TOKEN;
+            if (hfToken && hfToken.startsWith('hf_')) {
+                try {
+                    const resp = await fetch('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', {
+                        method: 'POST',
+                        headers: {
+                            Authorization: `Bearer ${hfToken}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            inputs: `Orthodox Christian sacred art, golden light, dignified serene atmosphere, ${tema}, masterpiece, 4k`,
+                        }),
+                    });
+                    if (resp.ok) {
+                        const arrayBuf = await resp.arrayBuffer();
+                        const base64 = Buffer.from(arrayBuf).toString('base64');
+                        const mime = resp.headers.get('content-type') || 'image/jpeg';
+                        imageUrl = `data:${mime};base64,${base64}`;
+                        rezultat = imageUrl;
+                    }
+                    else {
+                        this.logger.warn(`HF Image status: ${resp.status}`);
+                    }
+                }
+                catch (err) {
+                    this.logger.warn(`HF Image API fallback: ${err}`);
+                }
+            }
+            if (!imageUrl && geminiKey && geminiKey.startsWith('AIza')) {
+                try {
+                    const svgPrompt = `Creeaza un cod SVG artistic, detaliat si solemn (width="1024" height="640" viewBox="0 0 1024 640") pe fundal inchis (#09090b) cu accente aurii (#d4af37, #fef08a) si elemente grafice specifice temei: "${tema}". Foloseste gradiente, raze de lumina, elemente simbolice desenate din forme SVG (biserica, lumanari, cruce, porumbei, flori, vitralii sau ce cere tema) si un titlu scurt fara diacritice. Returneaza STRICT doar codul <svg ...>...</svg>, fara markdown.`;
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: svgPrompt }] }],
+                        }),
+                    });
+                    const data = await resp.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const svgMatch = rawText.match(/<svg[\s\S]*?<\/svg>/i);
+                    if (svgMatch) {
+                        imageUrl = `data:image/svg+xml;base64,${Buffer.from(svgMatch[0], 'utf8').toString('base64')}`;
+                        rezultat = imageUrl;
+                    }
+                }
+                catch (err) {
+                    this.logger.warn(`Gemini SVG fallback: ${err}`);
+                }
+            }
+            if (!imageUrl) {
+                const safeTitle = (tema || 'Ilustratie Parohiala')
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .slice(0, 60);
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#d4af37" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#09090b" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#aa7c11"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="640" fill="#09090b"/>
+  <rect width="1024" height="640" fill="url(#glow)"/>
+  <rect x="28" y="28" width="968" height="584" rx="24" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <g transform="translate(512, 225)">
+    <circle cx="0" cy="0" r="95" fill="none" stroke="#d4af37" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="-10" y="-75" width="20" height="150" rx="4" fill="url(#gold)"/>
+    <rect x="-48" y="-32" width="96" height="18" rx="4" fill="url(#gold)"/>
+    <rect x="-26" y="-54" width="52" height="10" rx="3" fill="url(#gold)"/>
+  </g>
+  <text x="512" y="385" text-anchor="middle" fill="#d4af37" font-family="Georgia, serif" font-size="16" letter-spacing="6" font-weight="bold">ETERNIS - ARTA SACRA SI PAROHIALA</text>
+  <text x="512" y="445" text-anchor="middle" fill="#fef08a" font-family="Georgia, serif" font-size="34" font-weight="bold">${safeTitle}</text>
+  <text x="512" y="515" text-anchor="middle" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="15">Generat automat prin Eternis AI Studio</text>
+</svg>`;
+                imageUrl = `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+                rezultat = imageUrl;
+            }
+        }
+        else {
+            const promptRo = tip_text === 'necrolog'
+                ? `Scrie un cuv?nt de r?mas bun / necrolog cre?tin ortodox profund, respectuos ?i plin de m?ng?iere ?n limba rom?n? despre: ${tema}.`
+                : tip_text === 'anunt'
+                    ? `Scrie un anun? parohial clar, cald ?i bine structurat ?n limba rom?n? pentru credincio?i despre: ${tema}.`
+                    : `Scrie o predic? duminical? / cuv?nt de ?nv???tur? cre?tin ortodox ?n limba rom?n?, cald? ?i profund?, pe tema: ${tema}.`;
+            if (geminiKey && geminiKey.startsWith('AIza')) {
+                try {
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptRo }] }],
+                        }),
+                    });
+                    const data = await resp.json();
+                    const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (aiText)
+                        rezultat = aiText.trim();
+                }
+                catch (err) {
+                    this.logger.warn(`Gemini Text API fallback: ${err}`);
+                }
+            }
+            if (!rezultat && openaiKey && openaiKey.startsWith('sk-')) {
+                try {
+                    const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${openaiKey}`,
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-4o-mini',
+                            messages: [{ role: 'user', content: promptRo }],
+                        }),
+                    });
+                    const data = await resp.json();
+                    const aiText = data?.choices?.[0]?.message?.content;
+                    if (aiText)
+                        rezultat = aiText.trim();
+                }
+                catch (err) {
+                    this.logger.warn(`OpenAI Text API fallback: ${err}`);
+                }
+            }
+            if (!rezultat) {
+                const texte = {
+                    predica: `Iubi?i credincio?i,\n\nAst?zi ne oprim cu luare-aminte asupra cuv?ntului ?i ?nv???turii despre ?${tema}?. ?n lumina Sfintei Evanghelii, fiecare ?ncercare ?i fiecare bucurie a vie?ii devin trepte de apropiere de Dumnezeu prin rug?ciune, r?bdare ?i dragoste fa?? de aproapele.\n\nS? p?str?m ?n inimile noastre aceast? lumin? ?i s? o m?rturisim prin fapte bune ?n fiecare zi.\n\nAmin.`,
+                    necrolog: `CUV?NT DE R?MAS BUN ?I M?NG?IERE\n\nCu ad?nc? durere ?n suflet, dar cu n?dejdea ?nvierii ?i a vie?ii ve?nice, ne lu?m r?mas bun de la cel/cea ce a fost ?${tema}?. R?m?ne ?n amintirea familiei ?i a comunit??ii noastre ca un chip al bl?nde?ii, al credin?ei ?i al jertfelniciei.\n\nDumnezeu s?-l/s?-o odihneasc? ?n pace, ?n lumina ?mp?r??iei Sale! Ve?nic? pomenire!`,
+                    anunt: `ANUN? PAROHIAL ? ${tema.toUpperCase()}\n\nDragi credincio?i, v? aducem la cuno?tin?? programul ?i detaliile privind: ${tema}. V? a?tept?m cu drag la sf?nta biseric? pentru a fi ?mpreun? ?n rug?ciune ?i comuniune parohial?!\n\nBinecuv?ntare ?i pace tuturor!`,
+                };
+                rezultat = texte[tip_text] || `Material pastoral generat pe tema ?${tema}?. Binecuv?ntare ?i pace!`;
+            }
         }
         const updated = await this.prisma.utilizatori.update({
             where: { id_utilizator: userId },
-            data: { credite_disponibile: { decrement: 1 } },
+            data: { credite_disponibile: { decrement: cost } },
         });
-        const texte = {
-            predica: `Iubiți credincioși,\n\nAstăzi medităm asupra temei „${tema}”. În lumina învățăturii creștine, fiecare zi este un prilej de apropiere de Dumnezeu și de aproapele nostru prin rugăciune, răbdare și fapte bune.\n\nAmin.`,
-            rugaciune: `Doamne, Dumnezeul nostru, Primește rugăciunea noastră pentru „${tema}”. Dăruiește-ne pace, înțelepciune și întărire sufletească în toate zilele vieții noastre.\n\nAmin.`,
-            anunt: `ANUNȚ PAROHIAL — ${tema.toUpperCase()}\n\nDragi credincioși, vă aducem la cunoștință programul și detaliile organizatorice privind: ${tema}. Vă așteptăm cu drag la sfânta biserică!`,
-        };
-        const rezultat = texte[tip_text] ||
-            `Material pastoral generat pe tema „${tema}” (${tip_text}). Binecuvântare și pace în parohia dumneavoastră!`;
         await this.prisma.conversii_ai.create({
             data: {
                 id_utilizator: userId,
-                tip_conversie: tip_text || 'predica',
+                tip_conversie: isImage ? 'imagine_ai' : (tip_text || 'predica'),
                 prompt_input: tema,
-                rezultat_output: rezultat,
-                credite_consumate: 1,
+                rezultat_output: isImage ? '[Imagine AI Generat?]' : rezultat,
+                credite_consumate: cost,
             },
         });
         await this.cacheManager.del(this.CACHE_KEY_USERS);
-        this.logger.log(`Text AI generat cu succes pentru user #${userId}. Credite ramase: ${updated.credite_disponibile}`);
+        this.logger.log(`Continut AI generat cu succes pentru user #${userId}. Credite ramase: ${updated.credite_disponibile}`);
         return {
             success: true,
+            type: isImage ? 'image' : 'text',
             rezultat,
+            imageUrl,
             crediteRamase: updated.credite_disponibile,
         };
     }
