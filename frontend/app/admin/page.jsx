@@ -183,6 +183,23 @@ export default function AdminPage() {
     }
   };
 
+
+  const handleProgramareStatusChange = async (idProgramare, newStatus) => {
+    try {
+      const res = await fetch(`http://localhost:3001/api/admin/programari/${idProgramare}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        showNotification('Statusul programării a fost actualizat!');
+        fetchAllData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // Filtrare utilizatori
   const filteredUsers = users.filter((u) => {
     const matchesSearch = u.email_utilizator.toLowerCase().includes(searchTerm.toLowerCase());
@@ -607,6 +624,7 @@ export default function AdminPage() {
                       <th className="p-4">Data Înmormântării</th>
                       <th className="p-4">Servicii Alese & Total</th>
                       <th className="p-4">Observații</th>
+                      <th className="p-4">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -664,6 +682,23 @@ export default function AdminPage() {
                           </td>
                           <td className="p-4 text-xs text-zinc-400 max-w-xs">
                             {p.observatii || '-'}
+                          </td>
+                          <td className="p-4">
+                            <select
+                              value={p.status || 'NOU'}
+                              onChange={(e) => handleProgramareStatusChange(p.id_programare, e.target.value)}
+                              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold border cursor-pointer outline-none ${
+                                (p.status || 'NOU') === 'TERMINAT'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500'
+                                  : (p.status || 'NOU') === 'IN_PRELUCRARE'
+                                  ? 'bg-amber-500/20 text-amber-300 border-amber-500'
+                                  : 'bg-sky-500/20 text-sky-300 border-sky-500'
+                              }`}
+                            >
+                              <option value="NOU" className="bg-[#121215] text-sky-300">🆕 Nou</option>
+                              <option value="IN_PRELUCRARE" className="bg-[#121215] text-amber-300">⏳ În prelucrare</option>
+                              <option value="TERMINAT" className="bg-[#121215] text-emerald-300">✅ Terminat</option>
+                            </select>
                           </td>
                         </tr>
                       );

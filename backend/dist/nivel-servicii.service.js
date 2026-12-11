@@ -624,6 +624,12 @@ let NivelServicii = NivelServicii_1 = class NivelServicii {
             },
         });
     }
+    async updateProgramareStatus(idProgramare, status) {
+        return this.prisma.programari.update({
+            where: { id_programare: idProgramare },
+            data: { status },
+        });
+    }
 };
 exports.NivelServicii = NivelServicii;
 exports.NivelServicii = NivelServicii = NivelServicii_1 = __decorate([

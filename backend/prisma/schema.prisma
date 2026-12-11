@@ -95,6 +95,7 @@ model programari {
   data_programare     DateTime              @db.Date
   data_inmormantare   DateTime              @db.Date
   observatii          String?
+  status              String                @default("NOU") @db.VarChar(30)
   clienti             clienti               @relation(fields: [id_client], references: [id_client], onDelete: NoAction, onUpdate: NoAction)
   decedati            decedati              @relation(fields: [id_decedat], references: [id_decedat], onDelete: NoAction, onUpdate: NoAction)
   cimitir             cimitir               @relation(fields: [id_cimitir], references: [id_cimitir], onDelete: NoAction, onUpdate: NoAction)

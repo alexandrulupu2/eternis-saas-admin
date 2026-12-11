@@ -21,4 +21,7 @@ export declare class AppController {
     createProgramareUser(body: any): Promise<any>;
     getProgramariUser(id: string): Promise<any>;
     getAllProgramariAdmin(): Promise<any>;
+    updateProgramareStatus(id: string, body: {
+        status: string;
+    }): Promise<any>;
 }

@@ -51,13 +51,13 @@ export declare class NivelServicii implements INivelServicii {
         credite_disponibile?: number | string;
         id_abonament?: number;
     }): Promise<{
-        id_utilizator: number;
-        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        id_abonament: number;
         credite_disponibile: number;
+        id_abonament: number;
+        id_utilizator: number;
+        id_client: number | null;
         data_creare: Date;
     }>;
     updateUser(id: number, data: {
@@ -70,37 +70,37 @@ export declare class NivelServicii implements INivelServicii {
         abonamente: {
             id_abonament: number;
             nume_plan: string;
-            credite_lunare: number;
             pret_simulat: import("@prisma/client/runtime/library").Decimal;
+            credite_lunare: number;
         };
     } & {
-        id_utilizator: number;
-        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        id_abonament: number;
         credite_disponibile: number;
+        id_abonament: number;
+        id_utilizator: number;
+        id_client: number | null;
         data_creare: Date;
     }>;
     addCredits(id: number, amount?: number | string): Promise<{
-        id_utilizator: number;
-        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        id_abonament: number;
         credite_disponibile: number;
+        id_abonament: number;
+        id_utilizator: number;
+        id_client: number | null;
         data_creare: Date;
     }>;
     deleteUserWithHistory(id: number): Promise<{
-        id_utilizator: number;
-        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        id_abonament: number;
         credite_disponibile: number;
+        id_abonament: number;
+        id_utilizator: number;
+        id_client: number | null;
         data_creare: Date;
     }>;
     getPlans(): Promise<any[]>;
@@ -111,8 +111,8 @@ export declare class NivelServicii implements INivelServicii {
     }): Promise<{
         id_abonament: number;
         nume_plan: string;
-        credite_lunare: number;
         pret_simulat: import("@prisma/client/runtime/library").Decimal;
+        credite_lunare: number;
     }>;
     getAdminConversii(): Promise<({
         utilizatori: {
@@ -129,15 +129,15 @@ export declare class NivelServicii implements INivelServicii {
         data_conversie: Date;
     })[]>;
     getAdminTranzactii(): Promise<({
-        utilizatori: {
-            email_utilizator: string;
-        };
         abonamente: {
             nume_plan: string;
         };
+        utilizatori: {
+            email_utilizator: string;
+        };
     } & {
-        id_utilizator: number;
         id_abonament: number;
+        id_utilizator: number;
         id_tranzactie: number;
         suma_simulata: import("@prisma/client/runtime/library").Decimal;
         credite_adaugate: number;
@@ -148,17 +148,17 @@ export declare class NivelServicii implements INivelServicii {
         abonamente: {
             id_abonament: number;
             nume_plan: string;
-            credite_lunare: number;
             pret_simulat: import("@prisma/client/runtime/library").Decimal;
+            credite_lunare: number;
         };
     } & {
-        id_utilizator: number;
-        id_client: number | null;
         email_utilizator: string;
         parola_hash: string;
         rol_utilizator: string;
-        id_abonament: number;
         credite_disponibile: number;
+        id_abonament: number;
+        id_utilizator: number;
+        id_client: number | null;
         data_creare: Date;
     }) | null>;
     upgradeUser(userId: number, id_abonament: number | undefined, crediteExtra: number): Promise<{
@@ -167,17 +167,17 @@ export declare class NivelServicii implements INivelServicii {
             abonamente: {
                 id_abonament: number;
                 nume_plan: string;
-                credite_lunare: number;
                 pret_simulat: import("@prisma/client/runtime/library").Decimal;
+                credite_lunare: number;
             };
         } & {
-            id_utilizator: number;
-            id_client: number | null;
             email_utilizator: string;
             parola_hash: string;
             rol_utilizator: string;
-            id_abonament: number;
             credite_disponibile: number;
+            id_abonament: number;
+            id_utilizator: number;
+            id_client: number | null;
             data_creare: Date;
         };
     }>;
@@ -247,14 +247,6 @@ export declare class NivelServicii implements INivelServicii {
     } | {
         success: boolean;
         programare: {
-            decedati: {
-                id_client: number;
-                id_decedat: number;
-                nume_decedat: string;
-                prenume_decedat: string;
-                data_nastere_decedat: Date | null;
-                data_deces: Date;
-            };
             cimitir: {
                 oras: {
                     id_oras: number;
@@ -266,6 +258,14 @@ export declare class NivelServicii implements INivelServicii {
                 id_cimitir: number;
                 locuri_vacante: number;
                 adresa: string | null;
+            };
+            decedati: {
+                id_client: number;
+                id_decedat: number;
+                nume_decedat: string;
+                prenume_decedat: string;
+                data_nastere_decedat: Date | null;
+                data_deces: Date;
             };
             programari_servicii: ({
                 servicii: {
@@ -284,19 +284,12 @@ export declare class NivelServicii implements INivelServicii {
             data_programare: Date;
             data_inmormantare: Date;
             observatii: string | null;
+            status: string;
             id_programare: number;
         };
         message?: undefined;
     }>;
     getProgramariUser(userId: number): Promise<({
-        decedati: {
-            id_client: number;
-            id_decedat: number;
-            nume_decedat: string;
-            prenume_decedat: string;
-            data_nastere_decedat: Date | null;
-            data_deces: Date;
-        };
         cimitir: {
             oras: {
                 id_oras: number;
@@ -308,6 +301,14 @@ export declare class NivelServicii implements INivelServicii {
             id_cimitir: number;
             locuri_vacante: number;
             adresa: string | null;
+        };
+        decedati: {
+            id_client: number;
+            id_decedat: number;
+            nume_decedat: string;
+            prenume_decedat: string;
+            data_nastere_decedat: Date | null;
+            data_deces: Date;
         };
         programari_servicii: ({
             servicii: {
@@ -326,25 +327,10 @@ export declare class NivelServicii implements INivelServicii {
         data_programare: Date;
         data_inmormantare: Date;
         observatii: string | null;
+        status: string;
         id_programare: number;
     })[]>;
     getAllProgramariAdmin(): Promise<({
-        clienti: {
-            id_client: number;
-            nume_client: string;
-            prenume_client: string;
-            telefon_client: string | null;
-            email_client: string | null;
-            adresa_client: string | null;
-        };
-        decedati: {
-            id_client: number;
-            id_decedat: number;
-            nume_decedat: string;
-            prenume_decedat: string;
-            data_nastere_decedat: Date | null;
-            data_deces: Date;
-        };
         cimitir: {
             oras: {
                 id_oras: number;
@@ -363,6 +349,22 @@ export declare class NivelServicii implements INivelServicii {
             locuri_vacante: number;
             adresa: string | null;
         };
+        clienti: {
+            id_client: number;
+            nume_client: string;
+            prenume_client: string;
+            telefon_client: string | null;
+            email_client: string | null;
+            adresa_client: string | null;
+        };
+        decedati: {
+            id_client: number;
+            id_decedat: number;
+            nume_decedat: string;
+            prenume_decedat: string;
+            data_nastere_decedat: Date | null;
+            data_deces: Date;
+        };
         programari_servicii: ({
             servicii: {
                 id_serviciu: number;
@@ -380,6 +382,17 @@ export declare class NivelServicii implements INivelServicii {
         data_programare: Date;
         data_inmormantare: Date;
         observatii: string | null;
+        status: string;
         id_programare: number;
     })[]>;
+    updateProgramareStatus(idProgramare: number, status: string): Promise<{
+        id_client: number;
+        id_decedat: number;
+        id_cimitir: number;
+        data_programare: Date;
+        data_inmormantare: Date;
+        observatii: string | null;
+        status: string;
+        id_programare: number;
+    }>;
 }

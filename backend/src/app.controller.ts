@@ -147,4 +147,9 @@ export class AppController {
     return this.nivelServicii.getAllProgramariAdmin();
   }
 
+  @Put('admin/programari/:id/status')
+  updateProgramareStatus(@Param('id') id: string, @Body() body: { status: string }) {
+    return this.nivelServicii.updateProgramareStatus(Number(id), body.status);
+  }
+
 }

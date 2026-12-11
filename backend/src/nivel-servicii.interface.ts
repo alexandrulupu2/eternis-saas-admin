@@ -33,4 +33,5 @@ export interface INivelServicii {
   getProgramariUser(userId: number): Promise<any>;
   getAllProgramariAdmin(): Promise<any>;
 
+  updateProgramareStatus(idProgramare: number, status: string): Promise<any>;
 }

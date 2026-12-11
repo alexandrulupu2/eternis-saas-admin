@@ -82,6 +82,9 @@ let AppController = class AppController {
     getAllProgramariAdmin() {
         return this.nivelServicii.getAllProgramariAdmin();
     }
+    updateProgramareStatus(id, body) {
+        return this.nivelServicii.updateProgramareStatus(Number(id), body.status);
+    }
 };
 exports.AppController = AppController;
 __decorate([
@@ -230,6 +233,14 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], AppController.prototype, "getAllProgramariAdmin", null);
+__decorate([
+    (0, common_1.Put)('admin/programari/:id/status'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], AppController.prototype, "updateProgramareStatus", null);
 exports.AppController = AppController = __decorate([
     (0, common_1.Controller)('api'),
     __param(0, (0, common_1.Inject)(nivel_servicii_interface_1.NIVEL_SERVICII_TOKEN)),

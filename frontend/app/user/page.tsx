@@ -408,9 +408,24 @@ function UserContent() {
                         <strong className="text-white">
                           {p.decedati?.nume_decedat} {p.decedati?.prenume_decedat}
                         </strong>
-                        <span className="text-xs bg-[#d4af37]/20 text-[#fef08a] px-2.5 py-0.5 rounded-full font-bold">
-                          #{p.id_programare}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold border ${
+                            (p.status || 'NOU') === 'TERMINAT'
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                              : (p.status || 'NOU') === 'IN_PRELUCRARE'
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                              : 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                          }`}>
+                            {(p.status || 'NOU') === 'TERMINAT'
+                              ? '✅ Terminat'
+                              : (p.status || 'NOU') === 'IN_PRELUCRARE'
+                              ? '⏳ În prelucrare'
+                              : '🆕 Nou'}
+                          </span>
+                          <span className="text-xs bg-[#d4af37]/20 text-[#fef08a] px-2.5 py-0.5 rounded-full font-bold">
+                            #{p.id_programare}
+                          </span>
+                        </div>
                       </div>
                       <p className="text-xs text-zinc-400">
                         📅 Înmormântare:{" "}

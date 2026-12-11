@@ -699,4 +699,11 @@ export class NivelServicii implements INivelServicii {
     });
   }
 
+  async updateProgramareStatus(idProgramare: number, status: string) {
+    return this.prisma.programari.update({
+      where: { id_programare: idProgramare },
+      data: { status },
+    });
+  }
+
 }
